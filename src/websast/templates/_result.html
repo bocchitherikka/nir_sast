@@ -1,0 +1,38 @@
+<section id="result" aria-live="polite"
+  {% if scan.status in ('queued', 'running') %}
+    hx-get="/scans/{{ scan.id }}/fragment" hx-trigger="every 2s" hx-swap="outerHTML"
+  {% endif %}>
+  <p>Статус <strong>{{ scan.status }}</strong> · Режим {{ scan.mode }}</p>
+  {% for item in scan.diagnostics | default([]) %}
+    <p class="diagnostic">{{ item.code }} — {{ item.message }}</p>
+  {% endfor %}
+  {% if scan.status in ('complete', 'partial') %}
+    <div class="actions">
+      <a href="/api/scans/{{ scan.id }}/report?format=json">Скачать JSON</a>
+      <a href="/api/scans/{{ scan.id }}/report?format=sarif">Скачать SARIF</a>
+    </div>
+    <form method="get" action="/scans/{{ scan.id }}" hx-get="/scans/{{ scan.id }}/fragment" hx-target="#result" hx-swap="outerHTML">
+      <label>Правило <input name="rule_id" value="{{ rule_id }}" placeholder="PYW001"></label>
+      <label>Серьёзность <select name="severity">
+        {% for value, label in [('', 'Все'), ('high', 'Высокая'), ('medium', 'Средняя'), ('low', 'Низкая')] %}
+          <option value="{{ value }}"{% if severity == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select></label>
+      <button>Применить фильтр</button>
+    </form>
+    {% for item in findings %}
+      <article><h2><a href="/rules#{{ item.rule_id | urlencode }}">{{ item.rule_id }}</a> · {{ item.message }}</h2>
+        <p>{{ item.severity }} · {{ item.cwe }} · {{ item.location.path }}:{{ item.location.line }}:{{ item.location.column }}</p>
+        <p>{{ item.recommendation }}</p>
+        {% if item.evidence %}<details><summary>Источники данных</summary>
+          <ul>{% for step in item.evidence %}<li>{{ step.path }}:{{ step.line }}:{{ step.column }}</li>{% endfor %}</ul>
+        </details>{% endif %}
+      </article>
+    {% else %}<p>Диагностик по выбранным фильтрам нет.</p>{% endfor %}
+    <div class="pager">
+      {% for enabled, target, label in [(offset > 0, [offset - 25, 0]|max, 'Назад'), (more, offset + 25, 'Дальше')] %}
+        {% if enabled %}<a href="/scans/{{ scan.id }}?offset={{ target }}&amp;rule_id={{ rule_id | urlencode }}{% if severity %}&amp;severity={{ severity }}{% endif %}">{{ label }}</a>{% endif %}
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>

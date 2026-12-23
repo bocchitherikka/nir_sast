@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Проверка Python-кода</h1>
+  <form action="/scans" method="post" enctype="multipart/form-data">
+    <label>Файл .py <input type="file" name="file" accept=".py" required></label>
+    <label>Режим <select name="mode"><option value="flow">Поток данных</option><option value="ast">Синтаксис</option></select></label>
+    <button>Запустить анализ</button>
+  </form>
+  <form id="project-form">
+    <label>Папка проекта <input type="file" id="project-folder" webkitdirectory multiple required></label>
+    <label>Режим <select name="mode"><option value="flow">Поток данных</option><option value="ast">Синтаксис</option></select></label>
+    <button>Проверить папку</button>
+    <p id="project-status" role="status"></p>
+  </form>
+  <script>
+    const projectForm = document.querySelector("#project-form");
+    projectForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const status = document.querySelector("#project-status");
+      const button = projectForm.querySelector("button");
+      const files = document.querySelector("#project-folder").files;
+      const ignored = new Set([".git", ".venv", "venv", "__pycache__", "build", "dist"]);
+      const body = new FormData(projectForm);
+      let count = 0;
+      let size = 0;
+      for (const file of files) {
+        const path = file.webkitRelativePath;
+        if (!path.endsWith(".py") || path.split("/").slice(1).some(part => ignored.has(part))) continue;
+        count += 1;
+        size += file.size;
+        if (count > 500 || size > 20 * 1048576 || file.size > 1048576) {
+          status.textContent = "Лимит: 500 файлов, 20 МиБ на проект и 1 МиБ на файл.";
+          return;
+        }
+        body.append("files", file, path);
+      }
+      if (!count) {
+        status.textContent = "В выбранной папке нет Python-файлов.";
+        return;
+      }
+      button.disabled = true;
+      status.textContent = "Загружаем файлы…";
+      try {
+        const response = await fetch("/api/projects", { method: "POST", body });
+        if (!response.ok) throw new Error();
+        const result = await response.json();
+        location.assign("/scans/" + encodeURIComponent(result.id));
+      } catch {
+        status.textContent = "Не удалось загрузить папку. Проверьте её содержимое и попробуйте снова.";
+        button.disabled = false;
+      }
+    });
+  </script>
+  <h2>История запусков</h2>
+  {% if scans %}
+    <table><thead><tr><th>Файл или проект</th><th>Режим</th><th>Статус</th><th>Создан</th></tr></thead>
+    <tbody>{% for item in scans %}
+      <tr><td><a href="/scans/{{ item.id }}">{{ item.name }}</a></td><td>{{ item.mode }}</td><td>{{ item.status }}</td><td><time datetime="{{ item.created_at.isoformat() }}">{{ item.created_at.strftime('%d.%m.%Y %H:%M UTC') }}</time></td></tr>
+    {% endfor %}</tbody></table>
+  {% else %}<p>Запусков пока нет.</p>{% endif %}
+  <div class="pager">
+    {% if offset %}<a href="/?offset={{ [offset - 25, 0]|max }}">Назад</a>{% endif %}
+    {% if more %}<a href="/?offset={{ offset + 25 }}">Дальше</a>{% endif %}
+  </div>
+{% endblock %}

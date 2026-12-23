@@ -1,0 +1,57 @@
+x-app: &app
+  image: websast-local
+  build: .
+  environment:
+    POSTGRES_HOST: db
+    POSTGRES_USER: websast
+    POSTGRES_DB: websast
+    POSTGRES_PASSWORD: ${WEBSAST_POSTGRES_PASSWORD:-websast-local}
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: websast
+      POSTGRES_DB: websast
+      POSTGRES_PASSWORD: ${WEBSAST_POSTGRES_PASSWORD:-websast-local}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "websast", "-d", "websast"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *app
+    entrypoint: ["alembic"]
+    command: ["upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    <<: *app
+    entrypoint: ["uvicorn"]
+    command: ["websast.web:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "127.0.0.1:${WEBSAST_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  worker:
+    <<: *app
+    entrypoint: ["python", "-m", "websast.worker"]
+    command: []
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  postgres-data:

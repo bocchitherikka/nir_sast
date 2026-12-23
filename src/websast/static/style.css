@@ -1,0 +1,28 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #202734;
+  background: #f5f7fb;
+  --accent: #244cb0;
+  --border: #ccd5e5;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { background: #182b55; padding: 1rem 5%; }
+header nav { display: flex; align-items: center; gap: 24px; }
+nav a { color: white; font-weight: 750; text-decoration: none; }
+nav span { font-weight: 400; margin-left: 1rem; }
+main { width: min(94%, 56rem); margin: 2rem auto; }
+a { color: var(--accent); }
+form, article, table { background: white; border: 1px solid var(--border); border-radius: .5rem; }
+form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; padding: 1rem; margin: 1rem 0 2rem; }
+label { display: grid; gap: .4rem; }
+input, select, button { font: inherit; max-width: 100%; padding: .5rem; }
+button { border: 0; border-radius: .35rem; background: var(--accent); color: white; cursor: pointer; }
+table { width: 100%; border-spacing: 0; text-align: left; }
+th, td { padding: .65rem; overflow-wrap: anywhere; }
+tbody tr + tr td { border-top: 1px solid var(--border); }
+article { margin: .75rem 0; padding: 1rem; }
+article h2 { font-size: 1.15rem; margin: 0; }
+.actions, .pager { margin-block: 1rem; display: flex; gap: 1rem; }
+.diagnostic { border-left: .3rem solid #b67924; padding-left: .75rem; }

@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}{{ scan.name }} — websast{% endblock %}
+{% block content %}
+  <h1>{{ scan.name }}</h1>
+  {% include "_result.html" %}
+{% endblock %}
